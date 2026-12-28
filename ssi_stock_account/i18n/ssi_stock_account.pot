@@ -38,6 +38,25 @@ msgid ""
 msgstr ""
 
 #. module: ssi_stock_account
+#: code:addons/ssi_stock_account/models/stock_move.py:0
+#, python-format
+msgid ""
+"\n"
+"Context: Cancel stock transfer %s\n"
+"Database ID: %s\n"
+"Problem: %s\n"
+"Solution: %s\n"
+msgstr ""
+
+#. module: ssi_stock_account
+#: code:addons/ssi_stock_account/models/stock_move.py:0
+#, python-format
+msgid ""
+"%g of %g units received for product %s have already been consumed (%g "
+"remaining). Later outgoing transfers of this product: %s."
+msgstr ""
+
+#. module: ssi_stock_account
 #: model:ir.model.fields,field_description:ssi_stock_account.field_stock_move__abs_svl_journal_entry_diff
 msgid "Absolute SVL Different from Journal Entry"
 msgstr ""
@@ -115,6 +134,14 @@ msgid "Cancel"
 msgstr ""
 
 #. module: ssi_stock_account
+#: code:addons/ssi_stock_account/models/stock_move.py:0
+#, python-format
+msgid ""
+"Cancel the transfers that consumed these goods first, or correct the "
+"quantity with an outgoing adjustment."
+msgstr ""
+
+#. module: ssi_stock_account
 #: model:ir.model,name:ssi_stock_account.model_change_picking_actual_movement_date
 msgid "Change Picking Actual Movement Date"
 msgstr ""
@@ -142,6 +169,20 @@ msgstr ""
 #. module: ssi_stock_account
 #: model_terms:ir.ui.view,arch_db:ssi_stock_account.recompute_stock_valuation_layer_usage_view_form
 msgid "Confirm"
+msgstr ""
+
+#. module: ssi_stock_account
+#: code:addons/ssi_stock_account/models/stock_move.py:0
+#, python-format
+msgid "Contact the support team to check the valuation data."
+msgstr ""
+
+#. module: ssi_stock_account
+#: code:addons/ssi_stock_account/models/stock_move.py:0
+#, python-format
+msgid ""
+"Correct it with an incoming or outgoing adjustment, or contact the support "
+"team."
 msgstr ""
 
 #. module: ssi_stock_account
@@ -320,6 +361,14 @@ msgstr ""
 #: model:ir.model.fields,field_description:ssi_stock_account.field_stock_valuation_layer__display_name
 #: model:ir.model.fields,field_description:ssi_stock_account.field_stock_valuation_layer_usage__display_name
 msgid "Display Name"
+msgstr ""
+
+#. module: ssi_stock_account
+#: code:addons/ssi_stock_account/models/stock_move.py:0
+#, python-format
+msgid ""
+"Do not cancel this transfer. Correct the quantity with an incoming "
+"adjustment, or contact the support team."
 msgstr ""
 
 #. module: ssi_stock_account
@@ -506,6 +555,22 @@ msgid "Product"
 msgstr ""
 
 #. module: ssi_stock_account
+#: code:addons/ssi_stock_account/models/stock_move.py:0
+#, python-format
+msgid ""
+"Product %s needs %g units returned to its receipts, but only %g units are "
+"recorded as consumed."
+msgstr ""
+
+#. module: ssi_stock_account
+#: code:addons/ssi_stock_account/models/stock_move.py:0
+#, python-format
+msgid ""
+"Product %s was issued without enough stock (short by %g units), so its FIFO "
+"remaining quantity cannot be restored correctly."
+msgstr ""
+
+#. module: ssi_stock_account
 #: model:ir.model.fields,field_description:ssi_stock_account.field_picking_type_category__credit_account_domain
 #: model:ir.model.fields,field_description:ssi_stock_account.field_picking_type_category__debit_account_domain
 msgid "Product Domain"
@@ -630,6 +695,14 @@ msgstr ""
 #. module: ssi_stock_account
 #: model:ir.model.fields,field_description:ssi_stock_account.field_stock_valuation_layer_usage__value
 msgid "Taken Value"
+msgstr ""
+
+#. module: ssi_stock_account
+#: code:addons/ssi_stock_account/models/stock_move.py:0
+#, python-format
+msgid ""
+"The value of product %s on this transfer has been revalued by %s. Cancelling"
+" it would make the inventory value incorrect."
 msgstr ""
 
 #. module: ssi_stock_account
