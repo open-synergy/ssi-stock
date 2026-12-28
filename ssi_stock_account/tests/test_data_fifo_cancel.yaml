@@ -1,0 +1,570 @@
+setup:
+  steps:
+    - step: "FIFO category"
+      action: "create"
+      model: "product.category"
+      save_as: "categ"
+      values:
+        name: "FIFO Cancel Test"
+        property_cost_method: "fifo"
+        property_valuation: "manual_periodic"
+    - step: "Product"
+      action: "create"
+      model: "product.product"
+      save_as: "product"
+      values:
+        name: "FIFO Cancel Product"
+        type: "product"
+        categ_id: "REC: categ.id"
+    - step: "Warehouse"
+      action: "ref"
+      xml_id: "stock.warehouse0"
+      save_as: "warehouse"
+    - step: "Supplier location"
+      action: "ref"
+      xml_id: "stock.stock_location_suppliers"
+      save_as: "supplier"
+    - step: "Customer location"
+      action: "ref"
+      xml_id: "stock.stock_location_customers"
+      save_as: "customer"
+
+scenarios:
+  - name: "Cancel delivery restores FIFO, revalidation consumes once"
+    steps:
+      - step: "Create receipt"
+        action: "create"
+        model: "stock.picking"
+        save_as: "receipt"
+        values:
+          picking_type_id: "REC: warehouse.in_type_id.id"
+          location_id: "REC: supplier.id"
+          location_dest_id: "REC: warehouse.lot_stock_id.id"
+          move_lines:
+            - [
+                0,
+                0,
+                {
+                  name: "receipt",
+                  product_id: "REC: product.id",
+                  product_uom: "REC: product.uom_id.id",
+                  product_uom_qty: 10,
+                  location_id: "REC: supplier.id",
+                  location_dest_id: "REC: warehouse.lot_stock_id.id",
+                  price_unit: 1000,
+                },
+              ]
+      - step: "action_confirm receipt"
+        action: "call"
+        target: "receipt"
+        method: "action_confirm"
+      - step: "Set done quantity on receipt"
+        action: "write"
+        target: "receipt"
+        values:
+          move_lines:
+            - [1, "REC: receipt.move_lines.id", {quantity_done: 10}]
+      - step: "_action_done receipt"
+        action: "call"
+        target: "receipt"
+        method: "_action_done"
+      - step: "Create delivery"
+        action: "create"
+        model: "stock.picking"
+        save_as: "delivery"
+        values:
+          picking_type_id: "REC: warehouse.out_type_id.id"
+          location_id: "REC: warehouse.lot_stock_id.id"
+          location_dest_id: "REC: customer.id"
+          move_lines:
+            - [
+                0,
+                0,
+                {
+                  name: "delivery",
+                  product_id: "REC: product.id",
+                  product_uom: "REC: product.uom_id.id",
+                  product_uom_qty: 2,
+                  location_id: "REC: warehouse.lot_stock_id.id",
+                  location_dest_id: "REC: customer.id",
+                },
+              ]
+      - step: "action_confirm delivery"
+        action: "call"
+        target: "delivery"
+        method: "action_confirm"
+      - step: "Set done quantity on delivery"
+        action: "write"
+        target: "delivery"
+        values:
+          move_lines:
+            - [1, "REC: delivery.move_lines.id", {quantity_done: 2}]
+      - step: "_action_done delivery"
+        action: "call"
+        target: "delivery"
+        method: "_action_done"
+      - step: "Check remaining of receipt"
+        action: "search"
+        model: "stock.valuation.layer"
+        domain: [["stock_move_id", "=", "REC: receipt.move_lines.id"]]
+        save_as: "layer_receipt"
+        asserts:
+          remaining_qty:
+            type: "value"
+            expected: 8.0
+          remaining_value:
+            type: "value"
+            expected: 8000.0
+      - step: "action_cancel delivery"
+        action: "call"
+        target: "delivery"
+        method: "action_cancel"
+      - step: "Check remaining of receipt"
+        action: "search"
+        model: "stock.valuation.layer"
+        domain: [["stock_move_id", "=", "REC: receipt.move_lines.id"]]
+        save_as: "layer_receipt"
+        asserts:
+          remaining_qty:
+            type: "value"
+            expected: 10.0
+          remaining_value:
+            type: "value"
+            expected: 10000.0
+      - step: "action_draft delivery"
+        action: "call"
+        target: "delivery"
+        method: "action_draft"
+      - step: "action_confirm delivery"
+        action: "call"
+        target: "delivery"
+        method: "action_confirm"
+      - step: "Set done quantity on delivery"
+        action: "write"
+        target: "delivery"
+        values:
+          move_lines:
+            - [1, "REC: delivery.move_lines.id", {quantity_done: 2}]
+      - step: "_action_done delivery"
+        action: "call"
+        target: "delivery"
+        method: "_action_done"
+      - step: "Check remaining of receipt"
+        action: "search"
+        model: "stock.valuation.layer"
+        domain: [["stock_move_id", "=", "REC: receipt.move_lines.id"]]
+        save_as: "layer_receipt"
+        asserts:
+          remaining_qty:
+            type: "value"
+            expected: 8.0
+          remaining_value:
+            type: "value"
+            expected: 8000.0
+
+  - name: "Cancel delivery spread over two receipts"
+    steps:
+      - step: "Create receipt_a"
+        action: "create"
+        model: "stock.picking"
+        save_as: "receipt_a"
+        values:
+          picking_type_id: "REC: warehouse.in_type_id.id"
+          location_id: "REC: supplier.id"
+          location_dest_id: "REC: warehouse.lot_stock_id.id"
+          move_lines:
+            - [
+                0,
+                0,
+                {
+                  name: "receipt_a",
+                  product_id: "REC: product.id",
+                  product_uom: "REC: product.uom_id.id",
+                  product_uom_qty: 10,
+                  location_id: "REC: supplier.id",
+                  location_dest_id: "REC: warehouse.lot_stock_id.id",
+                  price_unit: 1000,
+                },
+              ]
+      - step: "action_confirm receipt_a"
+        action: "call"
+        target: "receipt_a"
+        method: "action_confirm"
+      - step: "Set done quantity on receipt_a"
+        action: "write"
+        target: "receipt_a"
+        values:
+          move_lines:
+            - [1, "REC: receipt_a.move_lines.id", {quantity_done: 10}]
+      - step: "_action_done receipt_a"
+        action: "call"
+        target: "receipt_a"
+        method: "_action_done"
+      - step: "Create receipt_b"
+        action: "create"
+        model: "stock.picking"
+        save_as: "receipt_b"
+        values:
+          picking_type_id: "REC: warehouse.in_type_id.id"
+          location_id: "REC: supplier.id"
+          location_dest_id: "REC: warehouse.lot_stock_id.id"
+          move_lines:
+            - [
+                0,
+                0,
+                {
+                  name: "receipt_b",
+                  product_id: "REC: product.id",
+                  product_uom: "REC: product.uom_id.id",
+                  product_uom_qty: 10,
+                  location_id: "REC: supplier.id",
+                  location_dest_id: "REC: warehouse.lot_stock_id.id",
+                  price_unit: 2000,
+                },
+              ]
+      - step: "action_confirm receipt_b"
+        action: "call"
+        target: "receipt_b"
+        method: "action_confirm"
+      - step: "Set done quantity on receipt_b"
+        action: "write"
+        target: "receipt_b"
+        values:
+          move_lines:
+            - [1, "REC: receipt_b.move_lines.id", {quantity_done: 10}]
+      - step: "_action_done receipt_b"
+        action: "call"
+        target: "receipt_b"
+        method: "_action_done"
+      - step: "Create delivery"
+        action: "create"
+        model: "stock.picking"
+        save_as: "delivery"
+        values:
+          picking_type_id: "REC: warehouse.out_type_id.id"
+          location_id: "REC: warehouse.lot_stock_id.id"
+          location_dest_id: "REC: customer.id"
+          move_lines:
+            - [
+                0,
+                0,
+                {
+                  name: "delivery",
+                  product_id: "REC: product.id",
+                  product_uom: "REC: product.uom_id.id",
+                  product_uom_qty: 15,
+                  location_id: "REC: warehouse.lot_stock_id.id",
+                  location_dest_id: "REC: customer.id",
+                },
+              ]
+      - step: "action_confirm delivery"
+        action: "call"
+        target: "delivery"
+        method: "action_confirm"
+      - step: "Set done quantity on delivery"
+        action: "write"
+        target: "delivery"
+        values:
+          move_lines:
+            - [1, "REC: delivery.move_lines.id", {quantity_done: 15}]
+      - step: "_action_done delivery"
+        action: "call"
+        target: "delivery"
+        method: "_action_done"
+      - step: "Check remaining of receipt_b"
+        action: "search"
+        model: "stock.valuation.layer"
+        domain: [["stock_move_id", "=", "REC: receipt_b.move_lines.id"]]
+        save_as: "layer_receipt_b"
+        asserts:
+          remaining_qty:
+            type: "value"
+            expected: 5.0
+          remaining_value:
+            type: "value"
+            expected: 10000.0
+      - step: "action_cancel delivery"
+        action: "call"
+        target: "delivery"
+        method: "action_cancel"
+      - step: "Check remaining of receipt_a"
+        action: "search"
+        model: "stock.valuation.layer"
+        domain: [["stock_move_id", "=", "REC: receipt_a.move_lines.id"]]
+        save_as: "layer_receipt_a"
+        asserts:
+          remaining_qty:
+            type: "value"
+            expected: 10.0
+          remaining_value:
+            type: "value"
+            expected: 10000.0
+      - step: "Check remaining of receipt_b"
+        action: "search"
+        model: "stock.valuation.layer"
+        domain: [["stock_move_id", "=", "REC: receipt_b.move_lines.id"]]
+        save_as: "layer_receipt_b"
+        asserts:
+          remaining_qty:
+            type: "value"
+            expected: 10.0
+          remaining_value:
+            type: "value"
+            expected: 20000.0
+
+  - name: "Cancel consumed receipt is refused"
+    steps:
+      - step: "Create receipt"
+        action: "create"
+        model: "stock.picking"
+        save_as: "receipt"
+        values:
+          picking_type_id: "REC: warehouse.in_type_id.id"
+          location_id: "REC: supplier.id"
+          location_dest_id: "REC: warehouse.lot_stock_id.id"
+          move_lines:
+            - [
+                0,
+                0,
+                {
+                  name: "receipt",
+                  product_id: "REC: product.id",
+                  product_uom: "REC: product.uom_id.id",
+                  product_uom_qty: 10,
+                  location_id: "REC: supplier.id",
+                  location_dest_id: "REC: warehouse.lot_stock_id.id",
+                  price_unit: 1000,
+                },
+              ]
+      - step: "action_confirm receipt"
+        action: "call"
+        target: "receipt"
+        method: "action_confirm"
+      - step: "Set done quantity on receipt"
+        action: "write"
+        target: "receipt"
+        values:
+          move_lines:
+            - [1, "REC: receipt.move_lines.id", {quantity_done: 10}]
+      - step: "_action_done receipt"
+        action: "call"
+        target: "receipt"
+        method: "_action_done"
+      - step: "Create delivery"
+        action: "create"
+        model: "stock.picking"
+        save_as: "delivery"
+        values:
+          picking_type_id: "REC: warehouse.out_type_id.id"
+          location_id: "REC: warehouse.lot_stock_id.id"
+          location_dest_id: "REC: customer.id"
+          move_lines:
+            - [
+                0,
+                0,
+                {
+                  name: "delivery",
+                  product_id: "REC: product.id",
+                  product_uom: "REC: product.uom_id.id",
+                  product_uom_qty: 4,
+                  location_id: "REC: warehouse.lot_stock_id.id",
+                  location_dest_id: "REC: customer.id",
+                },
+              ]
+      - step: "action_confirm delivery"
+        action: "call"
+        target: "delivery"
+        method: "action_confirm"
+      - step: "Set done quantity on delivery"
+        action: "write"
+        target: "delivery"
+        values:
+          move_lines:
+            - [1, "REC: delivery.move_lines.id", {quantity_done: 4}]
+      - step: "_action_done delivery"
+        action: "call"
+        target: "delivery"
+        method: "_action_done"
+      - step: "Cancel receipt is refused"
+        action: "call"
+        target: "receipt"
+        method: "action_cancel"
+        expect_error:
+          type: "UserError"
+          message_contains: "already been consumed"
+
+  - name: "Cancel delivery issued without stock is refused"
+    steps:
+      - step: "Create delivery"
+        action: "create"
+        model: "stock.picking"
+        save_as: "delivery"
+        values:
+          picking_type_id: "REC: warehouse.out_type_id.id"
+          location_id: "REC: warehouse.lot_stock_id.id"
+          location_dest_id: "REC: customer.id"
+          move_lines:
+            - [
+                0,
+                0,
+                {
+                  name: "delivery",
+                  product_id: "REC: product.id",
+                  product_uom: "REC: product.uom_id.id",
+                  product_uom_qty: 5,
+                  location_id: "REC: warehouse.lot_stock_id.id",
+                  location_dest_id: "REC: customer.id",
+                },
+              ]
+      - step: "action_confirm delivery"
+        action: "call"
+        target: "delivery"
+        method: "action_confirm"
+      - step: "Set done quantity on delivery"
+        action: "write"
+        target: "delivery"
+        values:
+          move_lines:
+            - [1, "REC: delivery.move_lines.id", {quantity_done: 5}]
+      - step: "_action_done delivery"
+        action: "call"
+        target: "delivery"
+        method: "_action_done"
+      - step: "Cancel delivery is refused"
+        action: "call"
+        target: "delivery"
+        method: "action_cancel"
+        expect_error:
+          type: "UserError"
+          message_contains: "without enough stock"
+
+  - name: "Cancel revalued delivery is refused"
+    steps:
+      - step: "Create delivery"
+        action: "create"
+        model: "stock.picking"
+        save_as: "delivery"
+        values:
+          picking_type_id: "REC: warehouse.out_type_id.id"
+          location_id: "REC: warehouse.lot_stock_id.id"
+          location_dest_id: "REC: customer.id"
+          move_lines:
+            - [
+                0,
+                0,
+                {
+                  name: "delivery",
+                  product_id: "REC: product.id",
+                  product_uom: "REC: product.uom_id.id",
+                  product_uom_qty: 5,
+                  location_id: "REC: warehouse.lot_stock_id.id",
+                  location_dest_id: "REC: customer.id",
+                },
+              ]
+      - step: "action_confirm delivery"
+        action: "call"
+        target: "delivery"
+        method: "action_confirm"
+      - step: "Set done quantity on delivery"
+        action: "write"
+        target: "delivery"
+        values:
+          move_lines:
+            - [1, "REC: delivery.move_lines.id", {quantity_done: 5}]
+      - step: "_action_done delivery"
+        action: "call"
+        target: "delivery"
+        method: "_action_done"
+      - step: "Create receipt"
+        action: "create"
+        model: "stock.picking"
+        save_as: "receipt"
+        values:
+          picking_type_id: "REC: warehouse.in_type_id.id"
+          location_id: "REC: supplier.id"
+          location_dest_id: "REC: warehouse.lot_stock_id.id"
+          move_lines:
+            - [
+                0,
+                0,
+                {
+                  name: "receipt",
+                  product_id: "REC: product.id",
+                  product_uom: "REC: product.uom_id.id",
+                  product_uom_qty: 10,
+                  location_id: "REC: supplier.id",
+                  location_dest_id: "REC: warehouse.lot_stock_id.id",
+                  price_unit: 1200,
+                },
+              ]
+      - step: "action_confirm receipt"
+        action: "call"
+        target: "receipt"
+        method: "action_confirm"
+      - step: "Set done quantity on receipt"
+        action: "write"
+        target: "receipt"
+        values:
+          move_lines:
+            - [1, "REC: receipt.move_lines.id", {quantity_done: 10}]
+      - step: "_action_done receipt"
+        action: "call"
+        target: "receipt"
+        method: "_action_done"
+      - step: "Cancel delivery is refused"
+        action: "call"
+        target: "delivery"
+        method: "action_cancel"
+        expect_error:
+          type: "UserError"
+          message_contains: "revalued"
+
+  - name: "Cancel unconsumed receipt is allowed"
+    steps:
+      - step: "Create receipt"
+        action: "create"
+        model: "stock.picking"
+        save_as: "receipt"
+        values:
+          picking_type_id: "REC: warehouse.in_type_id.id"
+          location_id: "REC: supplier.id"
+          location_dest_id: "REC: warehouse.lot_stock_id.id"
+          move_lines:
+            - [
+                0,
+                0,
+                {
+                  name: "receipt",
+                  product_id: "REC: product.id",
+                  product_uom: "REC: product.uom_id.id",
+                  product_uom_qty: 10,
+                  location_id: "REC: supplier.id",
+                  location_dest_id: "REC: warehouse.lot_stock_id.id",
+                  price_unit: 1000,
+                },
+              ]
+      - step: "action_confirm receipt"
+        action: "call"
+        target: "receipt"
+        method: "action_confirm"
+      - step: "Set done quantity on receipt"
+        action: "write"
+        target: "receipt"
+        values:
+          move_lines:
+            - [1, "REC: receipt.move_lines.id", {quantity_done: 10}]
+      - step: "_action_done receipt"
+        action: "call"
+        target: "receipt"
+        method: "_action_done"
+      - step: "action_cancel receipt"
+        action: "call"
+        target: "receipt"
+        method: "action_cancel"
+      - step: "Assert cancelled"
+        action: "assert"
+        target: "receipt"
+        asserts:
+          state:
+            type: "value"
+            expected: "cancel"

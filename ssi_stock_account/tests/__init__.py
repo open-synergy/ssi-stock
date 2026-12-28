@@ -4,3 +4,4 @@
 
 from . import test_picking_type_category_account
 from . import test_stock_valuation_layer_partner
+from . import test_fifo_cancel
